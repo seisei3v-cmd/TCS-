@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>遅刻ダッシュ!</title>
+<style>
+:root{--ink:#1d2a44;--paper:#fff8ee;--accent:#e8445a;--sub:#3b6fd4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark}}
+html,body{margin:0;height:100%;background:#9fd3f5;overflow:hidden;font-family:"Hiragino Maru Gothic ProN","Yu Gothic","Meiryo",sans-serif;touch-action:none;user-select:none}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+#hud{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);padding:10px 14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;color:var(--ink);font-weight:700}
+#hud .box{background:rgba(255,248,238,.88);border-radius:12px;padding:6px 12px;font-size:15px}
+#hearts{font-size:22px;letter-spacing:2px}
+#bar{width:min(46vw,260px);height:10px;background:#fff;border-radius:6px;margin-top:6px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--accent)}
+#msg{position:fixed;left:0;right:0;top:28%;text-align:center;font-size:clamp(28px,7vw,56px);font-weight:900;color:#fff;-webkit-text-stroke:2px var(--accent);paint-order:stroke fill;pointer-events:none;opacity:0;transition:opacity .15s}
+#flash{position:fixed;inset:0;background:#f33;opacity:0;pointer-events:none;transition:opacity .35s}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(29,42,68,.55)}
+#card{background:var(--paper);color:var(--ink);border-radius:20px;padding:26px 28px;max-width:min(88vw,420px);text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+#card h1{margin:0 0 6px;font-size:clamp(30px,8vw,42px);color:var(--accent)}
+#card p{margin:8px 0;line-height:1.6;font-size:15px}
+button{font:inherit;font-weight:900;border:0;border-radius:999px;background:var(--accent);color:#fff;padding:12px 34px;font-size:18px;margin-top:10px;cursor:pointer}
+#pad{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:none;justify-content:space-between;padding:0 14px}
+#pad b{width:72px;height:72px;border-radius:50%;background:rgba(255,248,238,.8);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:28px}
+@media (pointer:coarse){#pad{display:flex}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div class="box"><div id="hearts"></div><div>学校まで <span id="dist">0</span>m</div><div id="bar"><i></i></div></div>
+  <div class="box">⏱ <span id="time">0.0</span>秒</div>
+</div>
+<div id="msg"></div><div id="flash"></div>
+<div id="pad"><b id="bl">◀</b><b id="bj">⤒</b><b id="br">▶</b></div>
+<div id="ov"><div id="card">
+  <h1>遅刻ダッシュ!</h1>
+  <p id="sub">寝坊した女子高生が、住宅街を走って学校へ。<br>犬が襲ってきて、空からロケランまで降ってくる!</p>
+  <p style="font-size:13px">← → / A D:レーン移動 ・ スペース / ↑:ジャンプ<br>🐕犬はジャンプか横によける ・ 🚀赤い円の外へ逃げる</p>
+  <button id="go">スタート</button>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const GOAL=640, LANES=[-2.6,0,2.6];
+const $=id=>document.getElementById(id);
+const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9fd3f5);
+scene.fog=new THREE.Fog(0x9fd3f5,40,150);
+const camera=new THREE.PerspectiveCamera(60,1,.1,300);
+scene.add(new THREE.HemisphereLight(0xffffff,0x88aa77,.95));
+const sun=new THREE.DirectionalLight(0xfff2d0,.7);sun.position.set(20,40,10);scene.add(sun);
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<.8?75:60;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+const M=(c)=>new THREE.MeshLambertMaterial({color:c});
+const box=(w,h,d,mat,x=0,y=0,z=0)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);return m};
+
+/* ---- 街づくり ---- */
+const grass=box(300,.1,GOAL+260,M(0x7cc66b),0,-.08,-GOAL/2+40);scene.add(grass);
+scene.add(box(9.6,.1,GOAL+260,M(0x55595f),0,0,-GOAL/2+40));
+const walkM=M(0xd9d2c3);
+[-1,1].forEach(s=>{scene.add(box(2.6,.2,GOAL+260,walkM,s*6.2,.05,-GOAL/2+40));scene.add(box(.15,.22,GOAL+260,M(0xeeeeee),s*4.9,.06,-GOAL/2+40))});
+const dashM=M(0xffffff);
+for(let z=20;z>-GOAL-60;z-=6){scene.add(box(.18,.02,2.6,dashM,-1.3,.06,z));scene.add(box(.18,.02,2.6,dashM,1.3,.06,z))}
+const wallC=[0xf6e3c8,0xe8c9c0,0xc9dff0,0xe9efc8,0xf3d6a8,0xd8d0ea],roofC=[0xb5483a,0x4a6fa5,0x5a7f5a,0x7a5c4a,0x444a5a];
+const roofGeo=new THREE.ConeGeometry(1,1,4);
+function house(x,z){
+  const g=new THREE.Group(),w=7+Math.random()*3,d=7+Math.random()*3,h=4+Math.random()*3;
+  g.add(box(w,h,d,M(wallC[Math.random()*6|0]),0,h/2,0));
+  const r=new THREE.Mesh(roofGeo,M(roofC[Math.random()*5|0]));r.scale.set(w*.78,2.4,d*.78);r.rotation.y=Math.PI/4;r.position.y=h+1.2;g.add(r);
+  g.add(box(1,1.2,.1,M(0x8fc7e8),w*.22,h*.6,d/2+.05));g.add(box(1,2,.1,M(0x7a4b2a),-w*.2,1,d/2+.05));
+  g.position.set(x,0,z);g.rotation.y=x>0?-Math.PI/2:Math.PI/2;g.rotation.y=x>0?Math.PI/2:-Math.PI/2;
+  g.rotation.y=x>0?-Math.PI/2:Math.PI/2;scene.add(g);
+}
+const fenceM=M(0xf2f2f2),trunkM=M(0x6b4a2f),leafM=M(0x3f9a4a),poleM=M(0x8a8a8a);
+for(let z=-8;z>-GOAL-40;z-=13){
+  [-1,1].forEach(s=>{
+    house(s*(14+Math.random()*2),z-Math.random()*3);
+    scene.add(box(.15,1,12.5,fenceM,s*8.2,.5,z));
+    if(Math.random()<.6){const t=new THREE.Group();t.add(box(.4,2.6,.4,trunkM,0,1.3,0));const l=new THREE.Mesh(new THREE.SphereGeometry(1.5,8,6),leafM);l.position.y=3.5;t.add(l);t.position.set(s*7.2,0,z+4);scene.add(t)}
+  });
+}
+for(let z=0;z>-GOAL-40;z-=34){const s=z%68?1:-1;const p=new THREE.Group();p.add(box(.25,8,.25,poleM,0,4,0));p.add(box(2.2,.2,.2,poleM,0,7.4,0));p.position.set(s*5.6,0,z);scene.add(p)}
+/* 学校 */
+(function(){const g=new THREE.Group();
+  g.add(box(46,12,12,M(0xf2ead8),0,6,0));g.add(box(8,16,8,M(0xe8dcc0),0,8,3));
+  g.add(box(46,.6,12.6,M(0x9a4a3a),0,12.3,0));
+  for(let i=-5;i<=5;i++)if(i)for(let j=0;j<2;j++)g.add(box(2.6,2.2,.1,M(0x8fc7e8),i*3.8,3+j*4,6.05));
+  const sign=document.createElement('canvas');sign.width=512;sign.height=128;const c=sign.getContext('2d');
+  c.fillStyle='#1d2a44';c.fillRect(0,0,512,128);c.fillStyle='#fff';c.font='bold 70px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('桜ヶ丘高校',256,68);
+  const sm=new THREE.Mesh(new THREE.PlaneGeometry(12,3),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sign)}));sm.position.set(0,14.2,7.1);g.add(sm);
+  g.add(box(1,5,1,M(0xdddddd),-5.5,2.5,GOAL?9:0));g.add(box(1,5,1,M(0xdddddd),5.5,2.5,9));
+  g.position.set(0,0,-GOAL-22);scene.add(g);
+  const line=box(10,.03,.6,M(0xffe14a),0,.08,-GOAL);scene.add(line);
+})();
+
+/* ---- 主人公 ---- */
+function makeGirl(){
+  const g=new THREE.Group(),skin=M(0xffdcc0),navy=M(0x24325a),white=M(0xffffff),hair=M(0x3a2418);
+  const body=new THREE.Group();g.add(body);
+  body.add(box(.55,.6,.34,white,0,1.25,0));
+  body.add(box(.57,.2,.36,navy,0,1.5,0));
+  const rib=box(.18,.14,.05,M(0xe8445a),0,1.38,-.2);body.add(rib);
+  const skirt=new THREE.Mesh(new THREE.CylinderGeometry(.3,.46,.38,8),navy);skirt.position.y.set?0:0;skirt.position.y=.88;body.add(skirt);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.3,14,12),skin);head.position.y=1.8;body.add(head);
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.33,14,12,0,Math.PI*2,0,Math.PI*.55),hair);cap.position.set(0,1.84,.04);body.add(cap);
+  const tail=new THREE.Mesh(new THREE.SphereGeometry(.14,8,8),hair);tail.scale.set(1,1.8,1);tail.position.set(0,1.7,.38);body.add(tail);
+  body.add(box(.06,.06,.04,M(0x222222),-.1,1.82,-.28));body.add(box(.06,.06,.04,M(0x222222),.1,1.82,-.28));
+  body.add(box(.45,.5,.2,M(0xc2764a),0,1.25,.27));
+  const mk=(x,len,mat,y)=>{const p=new THREE.Group();p.position.set(x,y,0);const m=box(.16,len,.16,mat,0,-len/2,0);p.add(m);body.add(p);return p};
+  g.legL=mk(-.13,.72,skin,.72);g.legR=mk(.13,.72,skin,.72);
+  g.armL=mk(-.36,.55,white,1.5);g.armR=mk(.36,.55,white,1.5);
+  [g.legL,g.legR].forEach(l=>l.add(box(.18,.2,.18,M(0x222222),0,-.68,0)));
+  g.body=body;return g;
+}
+const girl=makeGirl();scene.add(girl);
+
+/* ---- 敵 ---- */
+function makeDog(){
+  const g=new THREE.Group(),br=M(0xa8693a),dk=M(0x5a3520);
+  g.add(box(.6,.55,1.1,br,0,.7,0));
+  const head=box(.5,.45,.5,br,0,.95,.7);g.add(head);g.add(box(.25,.2,.3,dk,0,.88,1.0));
+  g.add(box(.12,.2,.1,dk,-.17,1.25,.65));g.add(box(.12,.2,.1,dk,.17,1.25,.65));
+  g.add(box(.07,.07,.05,M(0xff2222),-.12,1.02,.96));g.add(box(.07,.07,.05,M(0xff2222),.12,1.02,.96));
+  const tail=box(.1,.1,.5,dk,0,.95,-.75);tail.rotation.x=.6;g.add(tail);
+  g.legs=[[-.2,.4],[.2,.4],[-.2,-.4],[.2,-.4]].map(([x,z])=>{const l=new THREE.Group();l.position.set(x,.45,z);l.add(box(.14,.45,.14,dk,0,-.22,0));g.add(l);return l});
+  return g;
+}
+function makeOld(){
+  const g=new THREE.Group(),skin=M(0xf0c8a0),cd=M(0x6a8a5a),pt=M(0x6b5a4a),wh=M(0xf4f4f4),dk=M(0x222222);
+  const b=new THREE.Group();b.rotation.x=.25;g.add(b);
+  b.add(box(.5,.65,.32,cd,0,1.0,0));
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.26,12,10),skin);head.position.set(0,1.55,.08);b.add(head);
+  const hr=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10,0,Math.PI*2,0,Math.PI*.4),wh);hr.position.set(0,1.58,.05);b.add(hr);
+  b.add(box(.05,.05,.04,dk,-.09,1.56,.33));b.add(box(.05,.05,.04,dk,.09,1.56,.33));
+  g.legs=[-.12,.12].map(x=>{const p=new THREE.Group();p.position.set(x,.7,0);p.add(box(.16,.7,.16,pt,0,-.35,0));g.add(p);return p});
+  g.add(box(.05,1,.05,M(0x7a4b2a),.38,.5,.25));
+  const cv=document.createElement('canvas');cv.width=320;cv.height=80;const c=cv.getContext('2d');
+  c.fillStyle='#fff8ee';c.beginPath();c.roundRect?c.roundRect(4,4,312,72,24):c.rect(4,4,312,72);c.fill();
+  c.fillStyle='#1d2a44';c.font='bold 36px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('おや、遅刻かの?',160,42);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv)}));sp.scale.set(3.2,.8,1);sp.position.set(0,2.5,0);g.add(sp);
+  return g;
+}
+function spawnOld(){
+  const ta=60/speed,dir=Math.random()<.5?1:-1,vx=dir*2.2,tl=LANES[Math.random()*3|0];
+  const m=makeOld();m.position.set(tl-vx*ta,0,gameZ-60);m.rotation.y=dir>0?Math.PI/2:-Math.PI/2;m.vx=vx;m.ph=0;
+  scene.add(m);oldMan=m;say('おじいちゃんが道を渡ってる!');
+}
+const boyLines=['ねえ、一緒に行かない?','LINE交換しよ!','今日かわいいね!','どこ高?送るよ!'];
+function makeBoy(){
+  const g=new THREE.Group(),skin=M(0xffdcc0),jk=M(0x1f2430),wh=M(0xffffff),hr=M(0x5a3a22),dk=M(0x222222);
+  g.add(box(.55,.65,.34,jk,0,1.2,0));g.add(box(.14,.3,.05,wh,0,1.4,-.18));
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),skin);head.position.y=1.78;g.add(head);
+  const hair=new THREE.Mesh(new THREE.SphereGeometry(.3,12,10,0,Math.PI*2,0,Math.PI*.5),hr);hair.position.set(0,1.82,-.02);g.add(hair);
+  g.add(box(.06,.06,.04,dk,-.1,1.8,.27));g.add(box(.06,.06,.04,dk,.1,1.8,.27));
+  g.add(box(.08,.04,.04,M(0xe8445a),0,1.7,.28));
+  g.legs=[-.13,.13].map(x=>{const p=new THREE.Group();p.position.set(x,.88,0);p.add(box(.17,.88,.17,jk,0,-.44,0));g.add(p);return p});
+  const ar=new THREE.Group();ar.position.set(.38,1.45,0);ar.rotation.z=-2.6;ar.add(box(.14,.6,.14,jk,0,-.3,0));g.add(ar);
+  g.add(box(.14,.6,.14,jk,-.38,1.15,0));
+  const cv=document.createElement('canvas');cv.width=420;cv.height=80;const c=cv.getContext('2d');
+  c.fillStyle='#fff8ee';c.beginPath();c.roundRect?c.roundRect(4,4,412,72,24):c.rect(4,4,412,72);c.fill();
+  c.fillStyle='#e8445a';c.font='bold 34px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(boyLines[Math.random()*4|0],210,42);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv)}));sp.scale.set(4.2,.8,1);sp.position.set(0,2.6,0);g.add(sp);
+  return g;
+}
+function spawnBoy(z){
+  const m=makeBoy();m.position.set(LANES[Math.random()*3|0],0,z-5);scene.add(m);
+  obs.push({t:'boy',m,mk:m,ph:0});
+}
+const carC=[0xe8445a,0x3b6fd4,0xf2c230,0xffffff,0x4aa66a,0x333a46];
+function makeCar(){
+  const g=new THREE.Group(),dk=M(0x15181e);
+  g.add(box(1.7,.7,3.6,M(carC[Math.random()*6|0]),0,.65,0));
+  g.add(box(1.5,.6,1.9,M(0x9fd0ea),0,1.25,-.15));
+  [[-.85,1.2],[.85,1.2],[-.85,-1.2],[.85,-1.2]].forEach(([x,z])=>g.add(box(.22,.6,.6,dk,x,.3,z)));
+  g.add(box(.35,.2,.08,M(0xfff2a0),-.5,.7,1.82));g.add(box(.35,.2,.08,M(0xfff2a0),.5,.7,1.82));
+  g.add(box(1.6,.1,.08,M(0xcc2222),0,.62,-1.82));
+  return g;
+}
+function spawnCar(z){
+  const m=makeCar();m.position.set(LANES[Math.random()*3|0],0,z-10);scene.add(m);
+  obs.push({t:'car',m,mk:m,hn:0});
+}
+const rocketGeo=new THREE.CylinderGeometry(.22,.22,1.6,10),noseGeo=new THREE.ConeGeometry(.22,.5,10);
+function makeRocket(){
+  const g=new THREE.Group();
+  const b=new THREE.Mesh(rocketGeo,M(0xd8dce2));g.add(b);
+  const n=new THREE.Mesh(noseGeo,M(0xe8445a));n.position.y=-1.05;n.rotation.z=Math.PI;g.add(n);
+  g.add(box(.9,.08,.08,M(0xe8445a),0,.7,0));g.add(box(.08,.08,.9,M(0xe8445a),0,.7,0));
+  const f=new THREE.Mesh(new THREE.ConeGeometry(.2,1,8),M(0xffa22e));f.position.y=1.3;g.add(f);
+  return g;
+}
+const ringGeo=new THREE.RingGeometry(1.2,2,32),boomGeo=new THREE.SphereGeometry(1,16,12);
+
+/* ---- ゲーム状態 ---- */
+let oldMan=null,oldDone=false,S='title',lives,time,speed,lane,px,py,vy,inv,spawnT,obs=[],booms=[],gameZ,shake=0,msgT=0;
+const keys={};
+function setHearts(){$('hearts').textContent='❤'.repeat(Math.max(lives,0))+'♡'.repeat(Math.max(3-lives,0))}
+function say(t){$('msg').textContent=t;$('msg').style.opacity=1;msgT=.7}
+function reset(){
+  obs.forEach(o=>scene.remove(o.m,o.mk));booms.forEach(b=>scene.remove(b.m));obs=[];booms=[];
+  if(oldMan){scene.remove(oldMan);oldMan=null}oldDone=false;lives=3;time=0;speed=12;lane=1;px=0;py=0;vy=0;inv=0;spawnT=1.5;gameZ=0;girl.position.set(0,0,0);girl.visible=true;setHearts();
+}
+function start(){reset();S='play';$('ov').style.display='none'}
+function end(win){
+  S=win?'win':'lose';
+  $('card').innerHTML=win?`<h1>セーフ!</h1><p>ギリギリで校門に到着!<br>タイム <b>${time.toFixed(1)}秒</b> ・ 残りライフ ${'❤'.repeat(lives)}</p><button id="go">もう一度走る</button>`
+   :`<h1>遅刻…</h1><p>先生の鋭い視線が待っている。<br>あと <b>${Math.max(0,Math.ceil(GOAL+gameZ))}m</b> だった!</p><button id="go">リトライ</button>`;
+  $('go').onclick=start;$('ov').style.display='flex';
+}
+$('go').onclick=start;
+function hit(txt){
+  if(inv>0)return;lives--;inv=1.6;shake=.5;setHearts();say(txt);
+  $('flash').style.opacity=.5;setTimeout(()=>$('flash').style.opacity=0,120);
+  if(lives<=0)end(false);
+}
+function moveLane(d){lane=Math.max(0,Math.min(2,lane+d))}
+function jump(){if(py<=.01){vy=8.6}}
+addEventListener('keydown',e=>{
+  if(e.repeat)return;
+  if(['ArrowLeft','a','A'].includes(e.key))moveLane(-1);
+  if(['ArrowRight','d','D'].includes(e.key))moveLane(1);
+  if([' ','ArrowUp','w','W'].includes(e.key)){jump();e.preventDefault()}
+  if(e.key==='Enter'&&S!=='play')start();
+});
+$('bl').onpointerdown=()=>moveLane(-1);$('br').onpointerdown=()=>moveLane(1);$('bj').onpointerdown=()=>jump();
+let sx=0,sy=0;
+addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+  if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy))moveLane(dx>0?1:-1);else if(dy<-40)jump()},{passive:true});
+
+function spawn(){
+  const z=gameZ-75;
+  if(time>4&&Math.random()<.22){spawnCar(z);return}
+  if(time>6&&Math.random()<.16){spawnBoy(z);return}
+  if(Math.random()<.5){
+    const m=makeDog();m.position.set(LANES[Math.random()*3|0],0,z);scene.add(m);
+    obs.push({t:'dog',m,mk:m,ph:Math.random()*6});
+    if(Math.random()<.35){const m2=makeDog();m2.position.set(LANES[Math.random()*3|0],0,z-8);scene.add(m2);obs.push({t:'dog',m:m2,mk:m2,ph:1})}
+  }else{
+    const T=1.5,tl=Math.random()<.65?LANES[lane]:LANES[Math.random()*3|0];
+    const tz=gameZ-speed*T-Math.random()*3;
+    const m=makeRocket();m.position.set(tl,45,tz);scene.add(m);
+    const mk=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.7,side:THREE.DoubleSide}));
+    mk.rotation.x=-Math.PI/2;mk.position.set(tl,.12,tz);scene.add(mk);
+    obs.push({t:'rocket',m,mk,tx:tl,tz,age:0,T});
+  }
+}
+function boom(x,z){
+  const m=new THREE.Mesh(boomGeo,new THREE.MeshBasicMaterial({color:0xffa030,transparent:true,opacity:.9}));
+  m.position.set(x,.8,z);scene.add(m);booms.push({m,a:0});
+  if(Math.hypot(px-x,girl.position.z-z)<2){hit('ドーン!!')}else if(Math.hypot(px-x,girl.position.z-z)<4){shake=.3}
+}
+
+const clock=new THREE.Clock();
+function loop(){
+  requestAnimationFrame(loop);
+  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+  if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
+  if(S==='play'){
+    time+=dt;speed=Math.min(12+time*.22,19);gameZ-=speed*dt;
+    px+=(LANES[lane]-px)*Math.min(1,dt*12);
+    vy-=24*dt;py+=vy*dt;if(py<0){py=0;vy=0}
+    if(inv>0){inv-=dt;girl.visible=Math.floor(inv*12)%2===0;if(inv<=0)girl.visible=true}
+    if(!oldDone&&GOAL+gameZ<=500){oldDone=true;spawnOld()}
+    spawnT-=dt;if(spawnT<=0){spawn();spawnT=Math.max(.65,1.5-time*.02)*(.7+Math.random()*.6)}
+    for(let i=obs.length-1;i>=0;i--){
+      const o=obs[i];
+      if(o.t==='boy'){
+        o.m.position.z+=3*dt;const bz=o.m.position.z-gameZ;
+        if(bz<-10&&bz>-60)o.m.position.x+=(px-o.m.position.x)*dt*1.1;
+        o.ph+=dt*9;o.m.legs.forEach((l,k)=>l.rotation.x=Math.sin(o.ph+(k?Math.PI:0))*.6);
+        if(Math.abs(o.m.position.x-px)<.8&&Math.abs(bz)<.9&&py<1.3&&inv<=0)hit('ちょっと!どいて!');
+        if(bz>8){scene.remove(o.m);obs.splice(i,1)}
+        continue;
+      }
+      if(o.t==='car'){
+        o.m.position.z+=10*dt;const cz=o.m.position.z-gameZ;
+        if(!o.hn&&cz<-35){o.hn=1;say('プップー!')}
+        if(Math.abs(o.m.position.x-px)<1.1&&Math.abs(cz)<2.1&&py<1.3&&inv<=0)hit('車だ!あぶない!');
+        if(cz>10){scene.remove(o.m);obs.splice(i,1)}
+        continue;
+      }
+      if(o.t==='dog'){
+        o.m.position.z+=7*dt;
+        const dz=o.m.position.z-gameZ;
+        if(dz<-14&&dz>-70)o.m.position.x+=(px-o.m.position.x)*dt*.9;
+        o.ph+=dt*16;o.m.legs.forEach((l,k)=>l.rotation.x=Math.sin(o.ph+(k%2?Math.PI:0))*.9);
+        o.m.position.y=Math.abs(Math.sin(o.ph*.5))*.12;
+        if(Math.abs(o.m.position.x-px)<.75&&Math.abs(dz)<.9&&py<.75&&inv<=0){hit('ワンッ!!'+'🐕');}
+        if(dz>8){scene.remove(o.m);obs.splice(i,1)}
+      }else{
+        o.age+=dt;const k=o.age/o.T;
+        o.m.position.y=45*(1-k*k)+.8;
+        o.mk.material.opacity=.45+.35*Math.sin(t*20);const sc=1.1-.1*k;o.mk.scale.set(sc,sc,sc);
+        if(k>=1){boom(o.tx,o.tz);scene.remove(o.m,o.mk);obs.splice(i,1)}
+      }
+    }
+    for(let i=booms.length-1;i>=0;i--){const b=booms[i];b.a+=dt;const s=1+b.a*5;b.m.scale.set(s,s,s);b.m.material.opacity=Math.max(0,.9-b.a*1.9);
+      if(b.a>.5){scene.remove(b.m);booms.splice(i,1)}}
+    if(oldMan){
+      const dz=oldMan.position.z-gameZ;oldMan.position.x+=oldMan.vx*dt;oldMan.ph+=dt*6;
+      oldMan.legs.forEach((l,k)=>l.rotation.x=Math.sin(oldMan.ph+(k?Math.PI:0))*.5);
+      if(Math.abs(oldMan.position.x-px)<.75&&Math.abs(dz)<.8&&py<1&&inv<=0)hit('あっ、おじいちゃん!');
+      if(dz>8||Math.abs(oldMan.position.x)>9){scene.remove(oldMan);oldMan=null}
+    }
+    girl.position.set(px,py,gameZ);
+    const run=t*16;
+    girl.legL.rotation.x=Math.sin(run)*1.1;girl.legR.rotation.x=-Math.sin(run)*1.1;
+    girl.armL.rotation.x=-Math.sin(run)*1.1;girl.armR.rotation.x=Math.sin(run)*1.1;
+    girl.body.rotation.x=-.18;girl.body.position.y=Math.abs(Math.sin(run))*.07;
+    if(py>.05){girl.legL.rotation.x=-.9;girl.legR.rotation.x=.5}
+    const rem=Math.max(0,GOAL+gameZ);
+    $('dist').textContent=Math.ceil(rem);$('time').textContent=time.toFixed(1);
+    document.querySelector('#bar i').style.width=(100*(1-rem/GOAL))+'%';
+    if(rem<=0&&S==='play')end(true);
+  }else{
+    girl.legL.rotation.x=girl.legR.rotation.x=girl.armL.rotation.x=girl.armR.rotation.x=0;
+    if(S==='title')girl.rotation.y=Math.sin(t)*.3;
+  }
+  if(shake>0)shake-=dt;
+  const sh=shake>0?shake*.6:0,cx=girl.position.x*.55;
+  camera.position.set(cx+(Math.random()-.5)*sh,3.6+(Math.random()-.5)*sh+girl.position.y*.3,girl.position.z+7.2);
+  camera.lookAt(cx,1.6,girl.position.z-9);
+  renderer.render(scene,camera);
+}
+reset();loop();
+</script>
+</body>
+</html>
