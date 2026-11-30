@@ -5,22 +5,47 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>遅刻ダッシュ!</title>
 <style>
-:root{--ink:#1d2a44;--paper:#fff8ee;--accent:#e8445a;--sub:#3b6fd4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--ink:#1d2a44;--paper:#fff8ee;--accent:#e8445a;--sub:#3b6fd4;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark}}
 html,body{margin:0;height:100%;background:#9fd3f5;overflow:hidden;font-family:"Hiragino Maru Gothic ProN","Yu Gothic","Meiryo",sans-serif;touch-action:none;user-select:none}
 canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
-#hud{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);padding:10px 14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;color:var(--ink);font-weight:700}
+#hud{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);padding:10px 14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;color:var(--ink);font-weight:700;gap:10px}
 #hud .box{background:rgba(255,248,238,.88);border-radius:12px;padding:6px 12px;font-size:15px}
+#hud .right-group{display:flex;align-items:flex-start;gap:8px}
 #hearts{font-size:22px;letter-spacing:2px}
 #bar{width:min(46vw,260px);height:10px;background:#fff;border-radius:6px;margin-top:6px;overflow:hidden}
 #bar i{display:block;height:100%;width:0;background:var(--accent)}
+.hud-btn{pointer-events:auto;background:rgba(255,248,238,.88);color:var(--ink);border:0;border-radius:12px;padding:6px 10px;margin:0;font-size:17px;font-weight:900;cursor:pointer;line-height:1.2}
 #msg{position:fixed;left:0;right:0;top:28%;text-align:center;font-size:clamp(28px,7vw,56px);font-weight:900;color:#fff;-webkit-text-stroke:2px var(--accent);paint-order:stroke fill;pointer-events:none;opacity:0;transition:opacity .15s}
 #flash{position:fixed;inset:0;background:#f33;opacity:0;pointer-events:none;transition:opacity .35s}
-#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(29,42,68,.55)}
-#card{background:var(--paper);color:var(--ink);border-radius:20px;padding:26px 28px;max-width:min(88vw,420px);text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35)}
-#card h1{margin:0 0 6px;font-size:clamp(30px,8vw,42px);color:var(--accent)}
-#card p{margin:8px 0;line-height:1.6;font-size:15px}
-button{font:inherit;font-weight:900;border:0;border-radius:999px;background:var(--accent);color:#fff;padding:12px 34px;font-size:18px;margin-top:10px;cursor:pointer}
+#ov,#lbOv{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(29,42,68,.55);z-index:10}
+#lbOv{display:none;z-index:20}
+#card,#lbCard{background:var(--paper);color:var(--ink);border-radius:20px;padding:24px 26px;max-width:min(92vw,480px);width:100%;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35);box-sizing:border-box}
+#card h1,#lbCard h2{margin:0 0 10px;font-size:clamp(32px,8vw,48px);color:var(--accent)}
+#lbCard h2{font-size:clamp(24px,6vw,34px)}
+#card p{margin:10px 0;line-height:1.65;font-size:16px}
+#card .how{background:rgba(255,255,255,.75);border-radius:14px;padding:12px 14px;margin:12px 0;text-align:left;font-size:15px;line-height:1.75;font-weight:700}
+#card .how div{margin:2px 0}
+.name-row{display:flex;align-items:center;justify-content:center;gap:8px;margin:10px 0}
+.name-row label{font-weight:900;font-size:15px}
+.name-row input{font:inherit;font-weight:800;font-size:16px;padding:7px 12px;border-radius:10px;border:2px solid rgba(29,42,68,.2);background:#fff;color:var(--ink);width:160px;text-align:center}
+.btn-row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:12px}
+.rank-badge{display:inline-block;font-size:21px;font-weight:900;padding:2px 8px;border-radius:8px;background:rgba(29,42,68,.08)}
+.rank-S{background:linear-gradient(120deg,#7ce8ff 0%,#ffffff 35%,#63b3ff 68%,#e6ffff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 6px rgba(99,179,255,.85))}
+.rank-A{background:linear-gradient(120deg,#b87d00 0%,#ffe66d 35%,#fff5b8 55%,#d49b00 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 5px rgba(230,170,20,.55))}
+.rank-B{background:linear-gradient(120deg,#6e7b8b 0%,#eef3f8 40%,#ffffff 55%,#8b99ab 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 4px rgba(130,145,165,.5))}
+.rank-C{background:linear-gradient(120deg,#7c3f1d 0%,#df8b57 40%,#f7be94 58%,#8d4822 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 4px rgba(165,90,45,.45))}
+button.main-btn{font:inherit;font-weight:900;border:0;border-radius:999px;background:var(--accent);color:#fff;padding:13px 34px;font-size:20px;cursor:pointer}
+button.sub-btn{font:inherit;font-weight:900;border:0;border-radius:999px;background:var(--sub);color:#fff;padding:13px 24px;font-size:18px;cursor:pointer}
+#lbList{max-height:52vh;overflow-y:auto;margin:12px 0;text-align:left;background:rgba(255,255,255,.8);border-radius:14px;padding:8px 10px}
+.lb-empty{text-align:center;padding:24px 12px;font-weight:800;font-size:15px;opacity:.75;line-height:1.7}
+.lb-item{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid rgba(29,42,68,.1);font-size:14px;font-weight:800;gap:6px}
+.lb-item:last-child{border-bottom:0}
+.lb-item.me{background:rgba(232,68,90,.12);border-radius:10px}
+.lb-pos{min-width:34px;font-size:16px;font-weight:900;text-align:center}
+.lb-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-tag{font-size:12px;padding:2px 6px;border-radius:6px;background:rgba(29,42,68,.08)}
+.lb-time{font-variant-numeric:tabular-nums;color:var(--accent);font-size:15px}
 #pad{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:none;justify-content:space-between;padding:0 14px}
 #pad b{width:72px;height:72px;border-radius:50%;background:rgba(255,248,238,.8);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:28px}
 @media (pointer:coarse){#pad{display:flex}}
@@ -30,20 +55,206 @@ button{font:inherit;font-weight:900;border:0;border-radius:999px;background:var(
 <canvas id="c"></canvas>
 <div id="hud">
   <div class="box"><div id="hearts"></div><div>学校まで <span id="dist">0</span>m</div><div id="bar"><i></i></div></div>
-  <div class="box">⏱ <span id="time">0.0</span>秒</div>
+  <div class="right-group">
+    <div class="box">⏱ <span id="time">5:00.0</span></div>
+    <button id="lbHudBtn" class="hud-btn" title="ランキング">🏆</button>
+    <button id="snd" class="hud-btn" title="音のオン/オフ">🔊</button>
+  </div>
 </div>
 <div id="msg"></div><div id="flash"></div>
 <div id="pad"><b id="bl">◀</b><b id="bj">⤒</b><b id="br">▶</b></div>
+
 <div id="ov"><div id="card">
   <h1>遅刻ダッシュ!</h1>
-  <p id="sub">寝坊した女子高生が、住宅街を走って学校へ。<br>犬が襲ってきて、空からロケランまで降ってくる!</p>
-  <p style="font-size:13px">← → / A D:レーン移動 ・ スペース / ↑:ジャンプ<br>🐕犬はジャンプか横によける ・ 🚀赤い円の外へ逃げる</p>
-  <button id="go">スタート</button>
+  <p id="sub">制限時間<b>5分</b>以内に<b>4km</b>先の学校へ駆け抜けろ!<br>犬や車、空から降ってくるロケランをかわして登校しよう!</p>
+  <div class="name-row">
+    <label for="playerName">名前：</label>
+    <input id="playerName" type="text" maxlength="10" placeholder="あなた">
+  </div>
+  <div class="how">
+    <div>◀ ▶ / A・D / スワイプ：レーン移動</div>
+    <div>スペース / ↑ / ⤒：ジャンプ</div>
+    <div>💄 コスメを拾うとライフが1回復!</div>
+    <div>💴 札束を拾うとスピードアップ!</div>
+    <div>🌈 1km毎の推し活グッズで10秒無敵＆ダッシュ!</div>
+    <div>🚀 赤い円の外へ逃げて爆発を回避!</div>
+  </div>
+  <div class="btn-row">
+    <button id="go" class="main-btn">スタート</button>
+    <button id="openLbTitle" class="sub-btn">🏆 ランキング</button>
+  </div>
 </div></div>
+
+<div id="lbOv"><div id="lbCard">
+  <h2>🏆 登校ランキング</h2>
+  <p style="margin:4px 0 8px;font-size:13px;opacity:.8">残り時間が多いほど上位ランクイン!</p>
+  <div id="lbList"></div>
+  <div class="btn-row">
+    <button id="closeLb" class="main-btn">とじる</button>
+  </div>
+</div></div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-const GOAL=640, LANES=[-2.6,0,2.6];
+const GOAL=4000, LANES=[-2.6,0,2.6], TIME_LIMIT=300;
 const $=id=>document.getElementById(id);
+
+/* ---- ランキング管理 ---- */
+const LB_KEY='chikoku_dash_leaderboard_v2';
+const NAME_KEY='chikoku_dash_player_name_v1';
+
+let playerName=localStorage.getItem(NAME_KEY)||'';
+if($('playerName'))$('playerName').value=playerName;
+
+function getPlayerName(){
+  const inp=$('playerName');
+  if(inp){
+    const v=inp.value.trim();
+    if(v){
+      playerName=v;
+      localStorage.setItem(NAME_KEY,v);
+    }
+  }
+  return playerName||'あなた';
+}
+
+function loadLeaderboard(){
+  let userScores=[];
+  try{
+    const raw=localStorage.getItem(LB_KEY);
+    if(raw)userScores=JSON.parse(raw);
+  }catch(e){}
+  const all=[...userScores];
+  all.sort((a,b)=>b.rem-a.rem);
+  return all;
+}
+
+function saveRunScore(remSec,noMiss){
+  const name=getPlayerName();
+  const {rank,title}=getRankInfo(remSec,noMiss);
+  let userScores=[];
+  try{
+    const raw=localStorage.getItem(LB_KEY);
+    if(raw)userScores=JSON.parse(raw);
+  }catch(e){}
+  const entry={id:Date.now()+'_'+Math.random().toString(36).slice(2,6),name,rem:Number(remSec.toFixed(1)),rank,title,isMe:true};
+  userScores.push(entry);
+  userScores.sort((a,b)=>b.rem-a.rem);
+  userScores=userScores.slice(0,30);
+  try{localStorage.setItem(LB_KEY,JSON.stringify(userScores));}catch(e){}
+  const all=loadLeaderboard();
+  const pos=all.findIndex(item=>item.id===entry.id)+1;
+  return {pos,total:all.length,entry};
+}
+
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+}
+
+function renderLeaderboard(highlightId=null){
+  const list=loadLeaderboard();
+  const box=$('lbList');
+  if(!list.length){
+    box.innerHTML='<div class="lb-empty">まだ記録がありません。<br>ゴールして1位を目指そう!</div>';
+    return;
+  }
+  box.innerHTML=list.map((item,idx)=>{
+    const pos=idx+1;
+    const medal=pos===1?'🥇':pos===2?'🥈':pos===3?'🥉':`${pos}位`;
+    const isMe=item.isMe||(highlightId&&item.id===highlightId);
+    return `<div class="lb-item${isMe?' me':''}">
+      <div class="lb-pos">${medal}</div>
+      <div class="lb-name">${escapeHtml(item.name)}${isMe?' (自分)':''}</div>
+      <div class="lb-tag">${item.rank}・${escapeHtml(item.title)}</div>
+      <div class="lb-time">残 ${fmtTime(item.rem)}</div>
+    </div>`;
+  }).join('');
+}
+
+function openLeaderboard(highlightId=null){
+  renderLeaderboard(highlightId);
+  $('lbOv').style.display='flex';
+}
+$('closeLb').onclick=()=>{$('lbOv').style.display='none';};
+$('openLbTitle').onclick=()=>openLeaderboard();
+$('lbHudBtn').onclick=()=>openLeaderboard();
+
+/* ---- 音楽＆効果音 ---- */
+const AudioCtx=window.AudioContext||window.webkitAudioContext;
+let actx=null, muted=false, bgmTimer=null, bgmStep=0;
+function ensureAudio(){
+  if(!actx&&AudioCtx)actx=new AudioCtx();
+  if(actx&&actx.state==='suspended')actx.resume();
+}
+function playTone(freq,dur,type='triangle',vol=.06,delay=0,slideTo=null){
+  if(muted||!actx)return;
+  const now=actx.currentTime+delay;
+  const osc=actx.createOscillator();
+  const gain=actx.createGain();
+  osc.type=type;
+  osc.frequency.setValueAtTime(freq,now);
+  if(slideTo)osc.frequency.exponentialRampToValueAtTime(Math.max(20,slideTo),now+dur);
+  gain.gain.setValueAtTime(0.0001,now);
+  gain.gain.linearRampToValueAtTime(vol,now+0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001,now+dur);
+  osc.connect(gain);gain.connect(actx.destination);
+  osc.start(now);osc.stop(now+dur+0.03);
+}
+function sfxJump(){ensureAudio();playTone(300,.15,'triangle',.06,0,540)}
+function sfxCash(){
+  ensureAudio();
+  if(muted||!actx)return;
+  const now=actx.currentTime;
+  playTone(1975.53,.045,'triangle',.065,0,2349.32);
+  playTone(2637.02,.04,'sine',.05,0,3135.96);
+  [1318.51,2637.02].forEach((f,idx)=>{
+    const osc=actx.createOscillator();
+    const gain=actx.createGain();
+    osc.type='sine';
+    osc.frequency.setValueAtTime(f,now+.035);
+    gain.gain.setValueAtTime(0.0001,now+.035);
+    gain.gain.linearRampToValueAtTime(idx===0?.09:.045,now+.045);
+    gain.gain.exponentialRampToValueAtTime(0.0001,now+.28);
+    osc.connect(gain);gain.connect(actx.destination);
+    osc.start(now+.035);osc.stop(now+.3);
+  });
+}
+function sfxCosme(){ensureAudio();playTone(523.25,.1,'triangle',.07,0);playTone(659.25,.1,'triangle',.07,.065);playTone(783.99,.18,'sine',.075,.13)}
+function sfxGoods(){ensureAudio();[523.25,659.25,783.99,1046.5].forEach((f,i)=>playTone(f,.16,'triangle',.065,i*.065))}
+function sfxHit(){ensureAudio();playTone(175,.22,'triangle',.095,0,75)}
+function sfxBoom(){ensureAudio();playTone(125,.28,'triangle',.095,0,38)}
+function sfxWin(){ensureAudio();[523.25,659.25,783.99,1046.5].forEach((f,i)=>playTone(f,.22,'triangle',.08,i*.11))}
+function sfxLose(){ensureAudio();[392,349.23,329.63,261.63].forEach((f,i)=>playTone(f,.24,'triangle',.07,i*.15))}
+function sfxFlyHit(){ensureAudio();playTone(1567.98,.12,'sine',.09,0);playTone(2093.00,.12,'sine',.09,.06)}
+
+const MELODY=[659.25,783.99,880,783.99,659.25,587.33,659.25,523.25,659.25,783.99,987.77,880,783.99,659.25,587.33,783.99];
+const BASS=[130.81,196,164.81,196,174.61,220,196,246.94,130.81,196,146.83,220,174.61,196,130.81,196];
+function stopBgm(){
+  if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null;}
+}
+function startBgm(){
+  stopBgm();
+  if(muted||!actx)return;
+  bgmStep=0;
+  const tick=()=>{
+    if(muted||!actx||S!=='play')return;
+    const isDash=boostT>0||rainbowT>0;
+    const n=MELODY[bgmStep%MELODY.length];
+    const b=BASS[bgmStep%BASS.length];
+    playTone(n,isDash?.13:.16,'triangle',isDash?.048:.04,0);
+    playTone(b,isDash?.14:.18,'sine',isDash?.065:.055,0);
+    bgmStep++;
+  };
+  tick();
+  bgmTimer=setInterval(tick,boostT>0||rainbowT>0?135:165);
+}
+$('snd').onclick=()=>{
+  muted=!muted;
+  $('snd').textContent=muted?'🔇':'🔊';
+  if(muted){stopBgm();}
+  else{ensureAudio();if(S==='play')startBgm();}
+};
+
 const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 const scene=new THREE.Scene();
@@ -72,8 +283,7 @@ function house(x,z){
   g.add(box(w,h,d,M(wallC[Math.random()*6|0]),0,h/2,0));
   const r=new THREE.Mesh(roofGeo,M(roofC[Math.random()*5|0]));r.scale.set(w*.78,2.4,d*.78);r.rotation.y=Math.PI/4;r.position.y=h+1.2;g.add(r);
   g.add(box(1,1.2,.1,M(0x8fc7e8),w*.22,h*.6,d/2+.05));g.add(box(1,2,.1,M(0x7a4b2a),-w*.2,1,d/2+.05));
-  g.position.set(x,0,z);g.rotation.y=x>0?-Math.PI/2:Math.PI/2;g.rotation.y=x>0?Math.PI/2:-Math.PI/2;
-  g.rotation.y=x>0?-Math.PI/2:Math.PI/2;scene.add(g);
+  g.position.set(x,0,z);g.rotation.y=x>0?-Math.PI/2:Math.PI/2;scene.add(g);
 }
 const fenceM=M(0xf2f2f2),trunkM=M(0x6b4a2f),leafM=M(0x3f9a4a),poleM=M(0x8a8a8a);
 for(let z=-8;z>-GOAL-40;z-=13){
@@ -98,25 +308,95 @@ for(let z=0;z>-GOAL-40;z-=34){const s=z%68?1:-1;const p=new THREE.Group();p.add(
 })();
 
 /* ---- 主人公 ---- */
+const girlMats=[];
 function makeGirl(){
-  const g=new THREE.Group(),skin=M(0xffdcc0),navy=M(0x24325a),white=M(0xffffff),hair=M(0x3a2418);
+  const g=new THREE.Group(),skin=M(0xffdcc0),navy=M(0x24325a),white=M(0xffffff),hair=M(0x3a2418),ribMat=M(0xe8445a),bagMat=M(0xc2764a),shoeMat=M(0x222222);
+  girlMats.push(
+    {m:skin,orig:0xffdcc0},
+    {m:navy,orig:0x24325a},
+    {m:white,orig:0xffffff},
+    {m:hair,orig:0x3a2418},
+    {m:ribMat,orig:0xe8445a},
+    {m:bagMat,orig:0xc2764a}
+  );
   const body=new THREE.Group();g.add(body);
   body.add(box(.55,.6,.34,white,0,1.25,0));
   body.add(box(.57,.2,.36,navy,0,1.5,0));
-  const rib=box(.18,.14,.05,M(0xe8445a),0,1.38,-.2);body.add(rib);
-  const skirt=new THREE.Mesh(new THREE.CylinderGeometry(.3,.46,.38,8),navy);skirt.position.y.set?0:0;skirt.position.y=.88;body.add(skirt);
+  const rib=box(.18,.14,.05,ribMat,0,1.38,-.2);body.add(rib);
+  const skirt=new THREE.Mesh(new THREE.CylinderGeometry(.3,.46,.38,8),navy);skirt.position.y=.88;body.add(skirt);
   const head=new THREE.Mesh(new THREE.SphereGeometry(.3,14,12),skin);head.position.y=1.8;body.add(head);
   const cap=new THREE.Mesh(new THREE.SphereGeometry(.33,14,12,0,Math.PI*2,0,Math.PI*.55),hair);cap.position.set(0,1.84,.04);body.add(cap);
   const tail=new THREE.Mesh(new THREE.SphereGeometry(.14,8,8),hair);tail.scale.set(1,1.8,1);tail.position.set(0,1.7,.38);body.add(tail);
-  body.add(box(.06,.06,.04,M(0x222222),-.1,1.82,-.28));body.add(box(.06,.06,.04,M(0x222222),.1,1.82,-.28));
-  body.add(box(.45,.5,.2,M(0xc2764a),0,1.25,.27));
+  body.add(box(.06,.06,.04,shoeMat,-.1,1.82,-.28));body.add(box(.06,.06,.04,shoeMat,.1,1.82,-.28));
+  body.add(box(.45,.5,.2,bagMat,0,1.25,.27));
   const mk=(x,len,mat,y)=>{const p=new THREE.Group();p.position.set(x,y,0);const m=box(.16,len,.16,mat,0,-len/2,0);p.add(m);body.add(p);return p};
   g.legL=mk(-.13,.72,skin,.72);g.legR=mk(.13,.72,skin,.72);
   g.armL=mk(-.36,.55,white,1.5);g.armR=mk(.36,.55,white,1.5);
-  [g.legL,g.legR].forEach(l=>l.add(box(.18,.2,.18,M(0x222222),0,-.68,0)));
+  [g.legL,g.legR].forEach(l=>l.add(box(.18,.2,.18,shoeMat,0,-.68,0)));
   g.body=body;return g;
 }
 const girl=makeGirl();scene.add(girl);
+function setGirlRainbow(active,timeSec=0){
+  if(!active){
+    girlMats.forEach(item=>item.m.color.setHex(item.orig));
+    return;
+  }
+  girlMats.forEach((item,idx)=>{
+    const hue=((timeSec*1.8+idx*.18)%1+1)%1;
+    item.m.color.setHSL(hue,1,.58);
+  });
+}
+
+/* ---- 現金(日本円・一万円札風) ---- */
+const billMat=new THREE.MeshLambertMaterial({color:0xd8c89e,side:THREE.DoubleSide});
+const bandMat=M(0xfaf8f2);
+const cashTex=(function(){
+  const cv=document.createElement('canvas');cv.width=256;cv.height=128;const c=cv.getContext('2d');
+  c.fillStyle='#dfd1aa';c.fillRect(0,0,256,128);
+  c.strokeStyle='#7a6338';c.lineWidth=4;c.strokeRect(8,8,240,112);
+  c.strokeStyle='#a89060';c.lineWidth=1.5;c.strokeRect(14,14,228,100);
+  c.fillStyle='#5c4724';c.font='bold 22px serif';c.textAlign='center';c.textBaseline='middle';
+  c.fillText('日本銀行券',128,36);
+  c.font='bold 34px serif';c.fillText('壱 萬 円',128,72);
+  c.font='bold 18px sans-serif';c.fillText('10000',212,102);
+  return new THREE.CanvasTexture(cv);
+})();
+function makeCash(){
+  const g=new THREE.Group();
+  g.add(box(.64,.24,.34,billMat,0,0,0));
+  g.add(box(.08,.255,.355,bandMat,0,0,0));
+  const label=new THREE.Mesh(new THREE.PlaneGeometry(.6,.3),new THREE.MeshBasicMaterial({map:cashTex,side:THREE.DoubleSide}));
+  label.rotation.x=-Math.PI/2;label.position.y=.125;g.add(label);
+  return g;
+}
+
+/* ---- コスメ ---- */
+function makeCosme(){
+  const g=new THREE.Group(),gold=M(0xf2c94c),pink=M(0xff5ca8),caseMat=M(0x2d2235);
+  const compact=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.14,18),gold);
+  compact.position.set(-.18,-.08,0);g.add(compact);
+  const lid=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.05,18),pink);
+  lid.position.set(-.18,.01,0);g.add(lid);
+  g.add(box(.18,.34,.18,caseMat,.24,-.08,0));
+  const stick=new THREE.Mesh(new THREE.CylinderGeometry(.065,.075,.22,12),pink);
+  stick.position.set(.24,.18,0);g.add(stick);
+  return g;
+}
+
+/* ---- 推し活グッズ（虹色に輝く） ---- */
+function makeOshiGoods(){
+  const g=new THREE.Group();
+  const handleMat=M(0xffffff);
+  const m1=M(0xff4d8d),m2=M(0x4deeea),m3=M(0xffe64d);
+  g.add(box(.12,.45,.12,handleMat,0,-.22,0));
+  const light=new THREE.Mesh(new THREE.CylinderGeometry(.14,.18,.68,12),m1);
+  light.position.y=.34;g.add(light);
+  const fan=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.08,16),m2);
+  fan.rotation.x=Math.PI/2;fan.position.set(.34,.18,0);g.add(fan);
+  const star=new THREE.Mesh(new THREE.OctahedronGeometry(.26,0),m3);
+  star.position.set(-.32,.22,0);g.add(star);
+  return {g,mats:[m1,m2,m3]};
+}
 
 /* ---- 敵 ---- */
 function makeDog(){
@@ -196,41 +476,112 @@ function makeRocket(){
 const ringGeo=new THREE.RingGeometry(1.2,2,32),boomGeo=new THREE.SphereGeometry(1,16,12);
 
 /* ---- ゲーム状態 ---- */
-let oldMan=null,oldDone=false,S='title',lives,time,speed,lane,px,py,vy,inv,spawnT,obs=[],booms=[],gameZ,shake=0,msgT=0;
-const keys={};
+let oldMan=null,oldDone=false,rainbowT=0,S='title',lives,missCount,time,left,speed,boostT,lane,px,py,vy,inv,spawnT,cashT,cosmeT,obs=[],cashes=[],cosmes=[],goodsList=[],booms=[],flyObjs=[],gameZ,shake=0,msgT=0;
+function fmtTime(sec){
+  const s=Math.max(0,sec);
+  const m=Math.floor(s/60);
+  const r=(s%60).toFixed(1).padStart(4,'0');
+  return `${m}:${r}`;
+}
+function getRankInfo(remSec,noMiss){
+  if(noMiss)return {rank:'S',title:'無敵女子高生'};
+  if(remSec>=120)return {rank:'A',title:'お金好き'};
+  if(remSec>=60)return {rank:'B',title:'普通女子高生'};
+  return {rank:'C',title:'遅刻常習犯'};
+}
 function setHearts(){$('hearts').textContent='❤'.repeat(Math.max(lives,0))+'♡'.repeat(Math.max(3-lives,0))}
 function say(t){$('msg').textContent=t;$('msg').style.opacity=1;msgT=.7}
-function reset(){
-  obs.forEach(o=>scene.remove(o.m,o.mk));booms.forEach(b=>scene.remove(b.m));obs=[];booms=[];
-  if(oldMan){scene.remove(oldMan);oldMan=null}oldDone=false;lives=3;time=0;speed=12;lane=1;px=0;py=0;vy=0;inv=0;spawnT=1.5;gameZ=0;girl.position.set(0,0,0);girl.visible=true;setHearts();
+function placeGoodsAt(x,y,z){
+  const {g,mats}=makeOshiGoods();
+  g.position.set(x,y,z);
+  scene.add(g);
+  goodsList.push({m:g,mats,ph:Math.random()*6});
 }
-function start(){reset();S='play';$('ov').style.display='none'}
-function end(win){
+function reset(){
+  obs.forEach(o=>{scene.remove(o.m);if(o.mk&&o.mk!==o.m)scene.remove(o.mk)});
+  cashes.forEach(c=>scene.remove(c.m));
+  cosmes.forEach(c=>scene.remove(c.m));
+  goodsList.forEach(g=>scene.remove(g.m));
+  booms.forEach(b=>scene.remove(b.m));
+  flyObjs.forEach(o=>scene.remove(o.m));
+  obs=[];cashes=[];cosmes=[];goodsList=[];booms=[];flyObjs=[];
+  if(oldMan){scene.remove(oldMan);oldMan=null}oldDone=false;rainbowT=0;setGirlRainbow(false);
+  lives=3;missCount=0;time=0;left=TIME_LIMIT;speed=12;boostT=0;lane=1;px=0;py=0;vy=0;inv=0;spawnT=1.5;cashT=1.4;cosmeT=7.5;gameZ=0;girl.position.set(0,0,0);girl.visible=true;setHearts();$('dist').textContent=GOAL;$('time').textContent=fmtTime(left);
+  for(let d=1000;d<GOAL;d+=1000){
+    placeGoodsAt(LANES[Math.random()*3|0],.75,-d);
+  }
+}
+function start(){getPlayerName();ensureAudio();reset();S='play';$('ov').style.display='none';$('lbOv').style.display='none';startBgm()}
+function end(win,reason=''){
   S=win?'win':'lose';
-  $('card').innerHTML=win?`<h1>セーフ!</h1><p>ギリギリで校門に到着!<br>タイム <b>${time.toFixed(1)}秒</b> ・ 残りライフ ${'❤'.repeat(lives)}</p><button id="go">もう一度走る</button>`
-   :`<h1>遅刻…</h1><p>先生の鋭い視線が待っている。<br>あと <b>${Math.max(0,Math.ceil(GOAL+gameZ))}m</b> だった!</p><button id="go">リトライ</button>`;
-  $('go').onclick=start;$('ov').style.display='flex';
+  stopBgm();
+  if(win)sfxWin();else sfxLose();
+  rainbowT=0;setGirlRainbow(false);
+  const noMiss=missCount===0;
+  const {rank,title}=getRankInfo(left,noMiss);
+  let savedInfo=null;
+  if(win){
+    savedInfo=saveRunScore(left,noMiss);
+  }
+  const loseMsg=reason==='time'
+    ?`制限時間オーバー!<br>あと <b>${Math.max(0,Math.ceil(GOAL+gameZ))}m</b> だった!`
+    :`先生の鋭い視線が待っている。<br>あと <b>${Math.max(0,Math.ceil(GOAL+gameZ))}m</b> だった!`;
+  $('card').innerHTML=win
+    ?`<h1>セーフ!</h1><p>ギリギリで校門に到着!<br><span class="rank-badge rank-${rank}">ランク ${rank} 【${title}】</span><br>🏆 全体順位：<b>${savedInfo.pos}位</b> / ${savedInfo.total}人中<br>残り <b>${fmtTime(left)}</b> ・ ${noMiss?'ノーミス達成!':`被弾 ${missCount}回`}</p><div class="btn-row"><button id="go" class="main-btn">もう一度走る</button><button id="openLbEnd" class="sub-btn">🏆 順位を見る</button></div>`
+    :`<h1>遅刻…</h1><p>${loseMsg}</p><div class="btn-row"><button id="go" class="main-btn">リトライ</button><button id="openLbEnd" class="sub-btn">🏆 ランキング</button></div>`;
+  $('go').onclick=start;
+  $('openLbEnd').onclick=()=>openLeaderboard(savedInfo?savedInfo.entry.id:null);
+  $('ov').style.display='flex';
 }
 $('go').onclick=start;
-function hit(txt){
-  if(inv>0)return;lives--;inv=1.6;shake=.5;setHearts();say(txt);
+
+function hit(txt,isFly=false){
+  if(inv>0&&!isFly)return;
+  if(isFly){
+    sfxFlyHit();
+    return;
+  }
+  lives--;missCount++;inv=1.6;shake=.5;setHearts();say(txt);sfxHit();
   $('flash').style.opacity=.5;setTimeout(()=>$('flash').style.opacity=0,120);
   if(lives<=0)end(false);
 }
+
 function moveLane(d){lane=Math.max(0,Math.min(2,lane+d))}
-function jump(){if(py<=.01){vy=8.6}}
+function jump(){if(py<=.01){vy=8.6;sfxJump()}}
 addEventListener('keydown',e=>{
+  if(document.activeElement&&document.activeElement.tagName==='INPUT')return;
   if(e.repeat)return;
   if(['ArrowLeft','a','A'].includes(e.key))moveLane(-1);
   if(['ArrowRight','d','D'].includes(e.key))moveLane(1);
   if([' ','ArrowUp','w','W'].includes(e.key)){jump();e.preventDefault()}
-  if(e.key==='Enter'&&S!=='play')start();
+  if(e.key==='Enter'&&S!=='play'&&$('lbOv').style.display!=='flex')start();
 });
 $('bl').onpointerdown=()=>moveLane(-1);$('br').onpointerdown=()=>moveLane(1);$('bj').onpointerdown=()=>jump();
 let sx=0,sy=0;
 addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
 addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
   if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy))moveLane(dx>0?1:-1);else if(dy<-40)jump()},{passive:true});
+
+function spawnCash(){
+  const m=makeCash();
+  m.position.set(LANES[Math.random()*3|0],.45,gameZ-70);
+  scene.add(m);
+  cashes.push({m,ph:Math.random()*6});
+}
+
+function spawnCosme(){
+  const m=makeCosme();
+  m.position.set(LANES[Math.random()*3|0],.5,gameZ-70);
+  scene.add(m);
+  cosmes.push({m,ph:Math.random()*6});
+}
+
+function spawnRocketAt(tl,tz,T=1.5){
+  const m=makeRocket();m.position.set(tl,45,tz);scene.add(m);
+  const mk=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.7,side:THREE.DoubleSide}));
+  mk.rotation.x=-Math.PI/2;mk.position.set(tl,.12,tz);scene.add(mk);
+  obs.push({t:'rocket',m,mk,tx:tl,tz,age:0,T});
+}
 
 function spawn(){
   const z=gameZ-75;
@@ -243,15 +594,12 @@ function spawn(){
   }else{
     const T=1.5,tl=Math.random()<.65?LANES[lane]:LANES[Math.random()*3|0];
     const tz=gameZ-speed*T-Math.random()*3;
-    const m=makeRocket();m.position.set(tl,45,tz);scene.add(m);
-    const mk=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.7,side:THREE.DoubleSide}));
-    mk.rotation.x=-Math.PI/2;mk.position.set(tl,.12,tz);scene.add(mk);
-    obs.push({t:'rocket',m,mk,tx:tl,tz,age:0,T});
+    spawnRocketAt(tl,tz,T);
   }
 }
 function boom(x,z){
   const m=new THREE.Mesh(boomGeo,new THREE.MeshBasicMaterial({color:0xffa030,transparent:true,opacity:.9}));
-  m.position.set(x,.8,z);scene.add(m);booms.push({m,a:0});
+  m.position.set(x,.8,z);scene.add(m);booms.push({m,a:0});sfxBoom();
   if(Math.hypot(px-x,girl.position.z-z)<2){hit('ドーン!!')}else if(Math.hypot(px-x,girl.position.z-z)<4){shake=.3}
 }
 
@@ -261,26 +609,107 @@ function loop(){
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
   if(S==='play'){
-    time+=dt;speed=Math.min(12+time*.22,19);gameZ-=speed*dt;
+    time+=dt;
+    left=Math.max(0,TIME_LIMIT-time);
+    const rem=Math.max(0,GOAL+gameZ);
+    if(boostT>0)boostT=Math.max(0,boostT-dt);
+    const baseSpeed=Math.min(12+time*.22,19);
+    speed=boostT>0?baseSpeed+8:baseSpeed;
+    gameZ-=speed*dt;
     px+=(LANES[lane]-px)*Math.min(1,dt*12);
     vy-=24*dt;py+=vy*dt;if(py<0){py=0;vy=0}
-    if(inv>0){inv-=dt;girl.visible=Math.floor(inv*12)%2===0;if(inv<=0)girl.visible=true}
-    if(!oldDone&&GOAL+gameZ<=500){oldDone=true;spawnOld()}
+    if(rainbowT>0){
+      rainbowT=Math.max(0,rainbowT-dt);
+      inv=Math.max(inv,rainbowT);
+      girl.visible=true;
+      setGirlRainbow(true,t);
+      if(rainbowT<=0)setGirlRainbow(false);
+    }else if(inv>0){
+      inv=Math.max(0,inv-dt);girl.visible=Math.floor(inv*12)%2===0;if(inv<=0)girl.visible=true;
+    }
+    if(!oldDone&&rem<=3000){oldDone=true;spawnOld()}
+    cashT-=dt;if(cashT<=0){spawnCash();cashT=1.4+Math.random()*1.0}
+    cosmeT-=dt;if(cosmeT<=0){spawnCosme();cosmeT=7+Math.random()*4}
     spawnT-=dt;if(spawnT<=0){spawn();spawnT=Math.max(.65,1.5-time*.02)*(.7+Math.random()*.6)}
+
+    for(let i=cosmes.length-1;i>=0;i--){
+      const cs=cosmes[i];
+      cs.ph+=dt*3.8;
+      cs.m.position.y=.5+Math.sin(cs.ph)*.13;
+      cs.m.rotation.y+=dt*2.2;
+      const cz=cs.m.position.z-gameZ;
+      if(Math.abs(cs.m.position.x-px)<.9&&Math.abs(cz)<1.0&&py<1.7){
+        sfxCosme();
+        if(lives<3){
+          lives++;
+          setHearts();
+          say('コスメゲット! ライフ+1!!');
+        }else{
+          say('コスメゲット! ライフ満タン!');
+        }
+        scene.remove(cs.m);cosmes.splice(i,1);
+        continue;
+      }
+      if(cz>8){scene.remove(cs.m);cosmes.splice(i,1)}
+    }
+
+    for(let i=goodsList.length-1;i>=0;i--){
+      const g=goodsList[i];
+      g.ph+=dt*4;
+      g.m.position.y=.75+Math.sin(g.ph)*.15;
+      g.m.rotation.y+=dt*2.6;
+      g.mats.forEach((mat,k)=>mat.color.setHSL(((t*1.6+k*.33)%1+1)%1,1,.6));
+      const gz=g.m.position.z-gameZ;
+      if(Math.abs(g.m.position.x-px)<1.0&&Math.abs(gz)<1.1&&py<1.9){
+        sfxGoods();
+        rainbowT=10;
+        inv=Math.max(inv,10);
+        boostT=Math.max(boostT,10);
+        girl.visible=true;
+        setGirlRainbow(true,t);
+        say('推し活グッズゲット! 10秒無敵＆ダッシュ!!');
+        scene.remove(g.m);goodsList.splice(i,1);
+        continue;
+      }
+      if(gz>10){scene.remove(g.m);goodsList.splice(i,1)}
+    }
+
+    for(let i=cashes.length-1;i>=0;i--){
+      const c=cashes[i];
+      c.ph+=dt*4;
+      c.m.position.y=.45+Math.sin(c.ph)*.12;
+      c.m.rotation.y+=dt*2.4;
+      const cz=c.m.position.z-gameZ;
+      if(Math.abs(c.m.position.x-px)<.85&&Math.abs(cz)<.9&&py<1.6){
+        sfxCash();
+        boostT=2.2;
+        say('キャッシュゲット! 加速!!');
+        scene.remove(c.m);cashes.splice(i,1);
+        continue;
+      }
+      if(cz>8){scene.remove(c.m);cashes.splice(i,1)}
+    }
+
     for(let i=obs.length-1;i>=0;i--){
       const o=obs[i];
       if(o.t==='boy'){
         o.m.position.z+=3*dt;const bz=o.m.position.z-gameZ;
         if(bz<-10&&bz>-60)o.m.position.x+=(px-o.m.position.x)*dt*1.1;
         o.ph+=dt*9;o.m.legs.forEach((l,k)=>l.rotation.x=Math.sin(o.ph+(k?Math.PI:0))*.6);
-        if(Math.abs(o.m.position.x-px)<.8&&Math.abs(bz)<.9&&py<1.3&&inv<=0)hit('ちょっと!どいて!');
+        if(Math.abs(o.m.position.x-px)<.8&&Math.abs(bz)<.9&&py<1.3){
+           if(rainbowT>0){flyObjs.push({m:o.m,vy:6.5+Math.random()*2,vrx:(Math.random()-.5)*16,vry:(Math.random()-.5)*22,vrz:(Math.random()-.5)*18,zSpd:-5-Math.random()*4});obs.splice(i,1);hit('とべ!',true);continue;}
+           if(inv<=0)hit('ちょっと!どいて!');
+        }
         if(bz>8){scene.remove(o.m);obs.splice(i,1)}
         continue;
       }
       if(o.t==='car'){
         o.m.position.z+=10*dt;const cz=o.m.position.z-gameZ;
         if(!o.hn&&cz<-35){o.hn=1;say('プップー!')}
-        if(Math.abs(o.m.position.x-px)<1.1&&Math.abs(cz)<2.1&&py<1.3&&inv<=0)hit('車だ!あぶない!');
+        if(Math.abs(o.m.position.x-px)<1.1&&Math.abs(cz)<2.1&&py<1.3){
+          if(rainbowT>0){flyObjs.push({m:o.m,vy:5+Math.random()*1.5,vrx:(Math.random()-.5)*28,vry:(Math.random()-.5)*38,vrz:(Math.random()-.5)*32,zSpd:-8-Math.random()*5});obs.splice(i,1);hit('どけ!',true);continue;}
+          if(inv<=0)hit('車だ!あぶない!');
+        }
         if(cz>10){scene.remove(o.m);obs.splice(i,1)}
         continue;
       }
@@ -290,33 +719,57 @@ function loop(){
         if(dz<-14&&dz>-70)o.m.position.x+=(px-o.m.position.x)*dt*.9;
         o.ph+=dt*16;o.m.legs.forEach((l,k)=>l.rotation.x=Math.sin(o.ph+(k%2?Math.PI:0))*.9);
         o.m.position.y=Math.abs(Math.sin(o.ph*.5))*.12;
-        if(Math.abs(o.m.position.x-px)<.75&&Math.abs(dz)<.9&&py<.75&&inv<=0){hit('ワンッ!!'+'🐕');}
+        if(Math.abs(o.m.position.x-px)<.75&&Math.abs(dz)<.9&&py<.75){
+          if(rainbowT>0){flyObjs.push({m:o.m,vy:7+Math.random()*2.5,vrx:(Math.random()-.5)*45,vry:(Math.random()-.5)*55,vrz:(Math.random()-.5)*50,zSpd:-4-Math.random()*3});obs.splice(i,1);hit('ワンッ!!'+'🐕',true);continue;}
+          if(inv<=0)hit('ワンッ!!'+'🐕');
+        }
         if(dz>8){scene.remove(o.m);obs.splice(i,1)}
       }else{
         o.age+=dt;const k=o.age/o.T;
         o.m.position.y=45*(1-k*k)+.8;
         o.mk.material.opacity=.45+.35*Math.sin(t*20);const sc=1.1-.1*k;o.mk.scale.set(sc,sc,sc);
-        if(k>=1){boom(o.tx,o.tz);scene.remove(o.m,o.mk);obs.splice(i,1)}
+        if(k>=1){boom(o.tx,o.tz);scene.remove(o.m);if(o.mk&&o.mk!==o.m)scene.remove(o.mk);obs.splice(i,1)}
       }
     }
+    for(let i=flyObjs.length-1;i>=0;i--){
+       const o=flyObjs[i];
+       o.vy-=24*dt;
+       o.m.position.y+=o.vy*dt;
+       o.m.position.z+=o.zSpd*dt;
+       o.m.rotation.x+=o.vrx*dt;
+       o.m.rotation.y+=o.vry*dt;
+       o.m.rotation.z+=o.vrz*dt;
+       o.m.position.x+=(o.zSpd/8)*dt;
+       if(o.m.position.y<-5||o.m.position.z-gameZ>50){scene.remove(o.m);flyObjs.splice(i,1)}
+    }
+
     for(let i=booms.length-1;i>=0;i--){const b=booms[i];b.a+=dt;const s=1+b.a*5;b.m.scale.set(s,s,s);b.m.material.opacity=Math.max(0,.9-b.a*1.9);
       if(b.a>.5){scene.remove(b.m);booms.splice(i,1)}}
     if(oldMan){
       const dz=oldMan.position.z-gameZ;oldMan.position.x+=oldMan.vx*dt;oldMan.ph+=dt*6;
       oldMan.legs.forEach((l,k)=>l.rotation.x=Math.sin(oldMan.ph+(k?Math.PI:0))*.5);
-      if(Math.abs(oldMan.position.x-px)<.75&&Math.abs(dz)<.8&&py<1&&inv<=0)hit('あっ、おじいちゃん!');
-      if(dz>8||Math.abs(oldMan.position.x)>9){scene.remove(oldMan);oldMan=null}
+      if(Math.abs(oldMan.position.x-px)<.75&&Math.abs(dz)<.8){
+         if(rainbowT>0){
+           flyObjs.push({m:oldMan,vy:6+Math.random()*2,vrx:(Math.random()-.5)*24,vry:(Math.random()-.5)*34,vrz:(Math.random()-.5)*30,zSpd:-4-Math.random()*2});
+           oldMan=null;
+           hit('あっ、おじいちゃん!',true);
+         }else if(inv<=0){
+           hit('あっ、おじいちゃん!');
+         }
+      }
+      if(oldMan&&(dz>8||Math.abs(oldMan.position.x)>9)){scene.remove(oldMan);oldMan=null}
     }
     girl.position.set(px,py,gameZ);
-    const run=t*16;
+    const run=t*(boostT>0?24:16);
     girl.legL.rotation.x=Math.sin(run)*1.1;girl.legR.rotation.x=-Math.sin(run)*1.1;
     girl.armL.rotation.x=-Math.sin(run)*1.1;girl.armR.rotation.x=Math.sin(run)*1.1;
-    girl.body.rotation.x=-.18;girl.body.position.y=Math.abs(Math.sin(run))*.07;
+    girl.body.rotation.x=boostT>0?-.28:-.18;girl.body.position.y=Math.abs(Math.sin(run))*.07;
     if(py>.05){girl.legL.rotation.x=-.9;girl.legR.rotation.x=.5}
-    const rem=Math.max(0,GOAL+gameZ);
-    $('dist').textContent=Math.ceil(rem);$('time').textContent=time.toFixed(1);
-    document.querySelector('#bar i').style.width=(100*(1-rem/GOAL))+'%';
-    if(rem<=0&&S==='play')end(true);
+    const remNow=Math.max(0,GOAL+gameZ);
+    $('dist').textContent=Math.ceil(remNow);$('time').textContent=fmtTime(left);
+    document.querySelector('#bar i').style.width=(100*(1-remNow/GOAL))+'%';
+    if(remNow<=0&&S==='play')end(true);
+    else if(left<=0&&S==='play')end(false,'time');
   }else{
     girl.legL.rotation.x=girl.legR.rotation.x=girl.armL.rotation.x=girl.armR.rotation.x=0;
     if(S==='title')girl.rotation.y=Math.sin(t)*.3;
