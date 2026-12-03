@@ -64,6 +64,7 @@ button.sub-btn{font:inherit;font-weight:900;border:0;border-radius:999px;backgro
     <button id="lbHudBtn" class="hud-btn" title="ランキング">🏆</button>
     <button id="bgm" class="hud-btn" title="BGMのオン/オフ">🎵</button>
     <button id="snd" class="hud-btn" title="効果音のオン/オフ">🔊</button>
+    <button id="fs" class="hud-btn" title="全画面 (Fキー)">⛶</button>
   </div>
 </div>
 <div id="msg"></div><div id="flash"></div>
@@ -83,10 +84,12 @@ button.sub-btn{font:inherit;font-weight:900;border:0;border-radius:999px;backgro
     <div>💴 札束を拾うとスピードアップ!</div>
     <div>🌈 1km毎の推し活グッズで10秒無敵＆ダッシュ!</div>
     <div>🚀 赤い円の外へ逃げて爆発を回避!</div>
+    <div>⛶ Fキー / ボタン：全画面表示</div>
   </div>
   <div class="btn-row">
     <button id="go" class="main-btn">スタート</button>
     <button id="openLbTitle" class="sub-btn">🏆 ランキング</button>
+    <button id="fsTitle" class="sub-btn">⛶ 全画面</button>
   </div>
 </div>
 <div id="resCard" style="display:none"></div></div>
@@ -281,6 +284,21 @@ function startBgm(){
 function stopBgm(){if(seqTimer){clearInterval(seqTimer);seqTimer=null}}
 $('snd').onclick=()=>{ensureAudio();sfxOn=!sfxOn;$('snd').textContent=sfxOn?'🔊':'🔇';if(sfxBus)sfxBus.gain.setTargetAtTime(sfxOn?1:0,actx.currentTime,.03)};
 $('bgm').onclick=()=>{ensureAudio();bgmOn=!bgmOn;$('bgm').textContent=bgmOn?'🎵':'🔇';if(bgmBus)bgmBus.gain.setTargetAtTime(bgmOn?.75:0,actx.currentTime,.05)};
+
+/* ================= 全画面 ================= */
+const FSROOT=document.documentElement;
+const fsOK=!!(FSROOT.requestFullscreen||FSROOT.webkitRequestFullscreen);
+function toggleFS(){
+  if(!fsOK)return;
+  try{
+    if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document);
+    else (FSROOT.requestFullscreen||FSROOT.webkitRequestFullscreen).call(FSROOT);
+  }catch(e){}
+}
+function syncFS(){const on=!!(document.fullscreenElement||document.webkitFullscreenElement);$('fs').textContent=on?'🗗':'⛶';$('fsTitle').textContent=on?'🗗 全画面を終了':'⛶ 全画面'}
+$('fs').onclick=toggleFS;$('fsTitle').onclick=toggleFS;
+document.addEventListener('fullscreenchange',syncFS);document.addEventListener('webkitfullscreenchange',syncFS);
+if(!fsOK){$('fs').style.display='none';$('fsTitle').style.display='none'}   /* iPhoneなど全画面に対応しない端末ではボタンを隠す */
 
 /* ================= 描画の土台 ================= */
 const mobile=matchMedia('(pointer:coarse)').matches;
@@ -738,6 +756,7 @@ function jump(){if(py<=.01){vy=8.6;sfxJump();dust(px,girl.position.z,5)}}
 addEventListener('keydown',e=>{
   if(document.activeElement&&document.activeElement.tagName==='INPUT')return;
   if(e.repeat)return;
+  if(e.key==='f'||e.key==='F'){toggleFS();return}
   if(['ArrowLeft','a','A'].includes(e.key))moveLane(-1);
   if(['ArrowRight','d','D'].includes(e.key))moveLane(1);
   if([' ','ArrowUp','w','W'].includes(e.key)){jump();e.preventDefault()}
