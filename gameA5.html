@@ -22,10 +22,11 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 #flash{position:fixed;inset:0;background:#f33;opacity:0;pointer-events:none;transition:opacity .35s}
 #ov,#lbOv{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(29,42,68,.55);z-index:10}
 #lbOv{display:none;z-index:20}
-#card,#lbCard{background:var(--paper);color:var(--ink);border-radius:20px;padding:24px 26px;max-width:min(92vw,480px);width:100%;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35);box-sizing:border-box}
-#card h1,#lbCard h2{margin:0 0 10px;font-size:clamp(32px,8vw,48px);color:var(--accent)}
+#card,#lbCard,#resCard{background:var(--paper);color:var(--ink);border-radius:20px;padding:24px 26px;max-width:min(92vw,480px);width:100%;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35);box-sizing:border-box}
+#card h1,#resCard h1,#lbCard h2{margin:0 0 10px;font-size:clamp(32px,8vw,48px);color:var(--accent)}
 #lbCard h2{font-size:clamp(24px,6vw,34px)}
-#card p{margin:10px 0;line-height:1.65;font-size:16px}
+#card p,#resCard p{margin:10px 0;line-height:1.65;font-size:16px}
+.danger-btn{font:inherit;font-weight:800;border:2px solid var(--accent);background:transparent;color:var(--accent);border-radius:999px;padding:7px 16px;font-size:13px;cursor:pointer}
 #card .how{background:rgba(255,255,255,.75);border-radius:14px;padding:12px 14px;margin:12px 0;text-align:left;font-size:15px;line-height:1.75;font-weight:700}
 #card .how div{margin:2px 0}
 .name-row{display:flex;align-items:center;justify-content:center;gap:8px;margin:10px 0}
@@ -87,7 +88,8 @@ button.sub-btn{font:inherit;font-weight:900;border:0;border-radius:999px;backgro
     <button id="go" class="main-btn">スタート</button>
     <button id="openLbTitle" class="sub-btn">🏆 ランキング</button>
   </div>
-</div></div>
+</div>
+<div id="resCard" style="display:none"></div></div>
 
 <div id="lbOv"><div id="lbCard">
   <h2>🏆 登校ランキング</h2>
@@ -95,6 +97,7 @@ button.sub-btn{font:inherit;font-weight:900;border:0;border-radius:999px;backgro
   <div id="lbList"></div>
   <div class="btn-row">
     <button id="closeLb" class="main-btn">とじる</button>
+    <button id="resetLb" class="danger-btn">🗑 ランキングをリセット</button>
   </div>
 </div></div>
 
@@ -134,6 +137,7 @@ function saveRunScore(remSec,noMiss){
 function escapeHtml(str){return String(str).replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]))}
 function renderLeaderboard(highlightId=null){
   const list=loadLeaderboard(),box=$('lbList');
+  $('resetLb').style.display=list.length?'':'none';
   if(!list.length){box.innerHTML='<div class="lb-empty">まだ記録がありません。<br>ゴールして1位を目指そう!</div>';return}
   box.innerHTML=list.map((item,idx)=>{
     const pos=idx+1,medal=pos===1?'🥇':pos===2?'🥈':pos===3?'🥉':`${pos}位`;
@@ -143,6 +147,17 @@ function renderLeaderboard(highlightId=null){
 }
 function openLeaderboard(highlightId=null){renderLeaderboard(highlightId);$('lbOv').style.display='flex'}
 $('closeLb').onclick=()=>{$('lbOv').style.display='none'};
+let resetArm=0;
+$('resetLb').onclick=()=>{
+  const b=$('resetLb');
+  if(!resetArm){   /* 1回目: 確認表示(3秒以内にもう一度で削除) */
+    resetArm=setTimeout(()=>{resetArm=0;b.textContent='🗑 ランキングをリセット'},3000);
+    b.textContent='⚠ もう一度タップで全記録を削除';return;
+  }
+  clearTimeout(resetArm);resetArm=0;b.textContent='🗑 ランキングをリセット';
+  try{localStorage.removeItem(LB_KEY)}catch(e){}
+  renderLeaderboard();
+};
 $('openLbTitle').onclick=()=>openLeaderboard();
 $('lbHudBtn').onclick=()=>openLeaderboard();
 
@@ -682,10 +697,10 @@ function reset(){
   obs=[];cashes=[];cosmes=[];goodsList=[];booms=[];flyObjs=[];
   if(oldMan){scene.remove(oldMan);oldMan=null}oldDone=false;rainbowT=0;setGirlRainbow(false);
   lives=3;missCount=0;time=0;left=TIME_LIMIT;speed=12;boostT=0;lane=1;px=0;py=0;vy=0;inv=0;spawnT=1.5;cashT=1.4;cosmeT=7.5;gameZ=0;remNow=GOAL;winT=0;wasAir=false;lastTickSec=-1;
-  girl.position.set(0,0,0);girl.rotation.set(0,0,0);girl.visible=true;setHearts();$('dist').textContent=GOAL;$('time').textContent=fmtTime(left);
+  girl.position.set(0,0,0);girl.rotation.set(0,0,0);girl.body.rotation.x=0;girl.body.position.y=0;girl.head.rotation.x=0;girl.visible=true;setHearts();$('dist').textContent=GOAL;$('time').textContent=fmtTime(left);
   for(let d=1000;d<GOAL;d+=1000)placeGoodsAt(LANES[Math.random()*3|0],.75,-d);
 }
-function start(){getPlayerName();ensureAudio();reset();S='play';$('ov').style.display='none';$('lbOv').style.display='none';startBgm()}
+function start(){getPlayerName();ensureAudio();reset();S='play';$('card').style.display='';$('resCard').style.display='none';$('ov').style.display='none';$('lbOv').style.display='none';startBgm()}
 function end(win,reason=''){
   S=win?'win':'lose';stopBgm();winT=0;
   if(win)sfxWin();else sfxLose();
@@ -696,12 +711,17 @@ function end(win,reason=''){
   const loseMsg=reason==='time'
     ?`制限時間オーバー!<br>あと <b>${Math.max(0,Math.ceil(GOAL+gameZ))}m</b> だった!`
     :`先生の鋭い視線が待っている。<br>あと <b>${Math.max(0,Math.ceil(GOAL+gameZ))}m</b> だった!`;
-  $('card').innerHTML=win
-    ?`<h1>セーフ!</h1><p>ギリギリで校門に到着!<br><span class="rank-badge rank-${rank}">ランク ${rank} 【${title}】</span><br>🏆 全体順位：<b>${savedInfo.pos}位</b> / ${savedInfo.total}人中<br>残り <b>${fmtTime(left)}</b> ・ ${noMiss?'ノーミス達成!':`被弾 ${missCount}回`}</p><div class="btn-row"><button id="go" class="main-btn">もう一度走る</button><button id="openLbEnd" class="sub-btn">🏆 順位を見る</button></div>`
-    :`<h1>遅刻…</h1><p>${loseMsg}</p><div class="btn-row"><button id="go" class="main-btn">リトライ</button><button id="openLbEnd" class="sub-btn">🏆 ランキング</button></div>`;
-  $('go').onclick=start;
+  $('resCard').innerHTML=win
+    ?`<h1>セーフ!</h1><p>ギリギリで校門に到着!<br><span class="rank-badge rank-${rank}">ランク ${rank} 【${title}】</span><br>🏆 全体順位：<b>${savedInfo.pos}位</b> / ${savedInfo.total}人中<br>残り <b>${fmtTime(left)}</b> ・ ${noMiss?'ノーミス達成!':`被弾 ${missCount}回`}</p><div class="btn-row"><button id="toTitleBtn" class="main-btn">タイトルへ戻る</button><button id="openLbEnd" class="sub-btn">🏆 順位を見る</button></div>`
+    :`<h1>遅刻…</h1><p>${loseMsg}</p><div class="btn-row"><button id="toTitleBtn" class="main-btn">タイトルへ戻る</button><button id="openLbEnd" class="sub-btn">🏆 ランキング</button></div>`;
+  $('toTitleBtn').onclick=toTitle;
   $('openLbEnd').onclick=()=>openLeaderboard(savedInfo?savedInfo.entry.id:null);
-  setTimeout(()=>{if(S==='win'||S==='lose')$('ov').style.display='flex'},win?1800:900);
+  setTimeout(()=>{if(S==='win'||S==='lose'){$('card').style.display='none';$('resCard').style.display='';$('ov').style.display='flex'}},win?1800:900);
+}
+/* 終了後はタイトルへ戻る */
+function toTitle(){
+  $('lbOv').style.display='none';stopBgm();reset();S='title';
+  $('resCard').style.display='none';$('card').style.display='';$('ov').style.display='flex';
 }
 $('go').onclick=start;
 
@@ -721,7 +741,7 @@ addEventListener('keydown',e=>{
   if(['ArrowLeft','a','A'].includes(e.key))moveLane(-1);
   if(['ArrowRight','d','D'].includes(e.key))moveLane(1);
   if([' ','ArrowUp','w','W'].includes(e.key)){jump();e.preventDefault()}
-  if(e.key==='Enter'&&S!=='play'&&$('lbOv').style.display!=='flex')start();
+  if(e.key==='Enter'&&S!=='play'&&$('lbOv').style.display!=='flex'){if(S==='title')start();else if($('ov').style.display==='flex')toTitle()}
 });
 $('bl').onpointerdown=()=>moveLane(-1);$('br').onpointerdown=()=>moveLane(1);$('bj').onpointerdown=()=>jump();
 let sx=0,sy=0;
